@@ -1,19 +1,16 @@
 
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
+
 import Navbar from './components/Navbar'
 import Footer from './components/Footer'
+
 import { CartProvider } from './context/CartContext'
+
+import Home from './pages/Home'
 import Products from './pages/Products'
 import Cart from './pages/Cart'
 import Checkout from './pages/Checkout'
-
-function Home() {
-  return <h1 className="p-10 text-3xl font-bold">GadgetHub Home</h1>
-}
-
-function OrderSuccess() {
-  return <h1 className="p-10 text-3xl font-bold">Order Successful!</h1>
-}
+import OrderSuccess from './pages/OrderSuccess'
 
 function App() {
   return (
