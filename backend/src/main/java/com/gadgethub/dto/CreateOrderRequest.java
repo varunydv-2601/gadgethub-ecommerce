@@ -6,12 +6,9 @@ import java.util.List;
 public class CreateOrderRequest {
 
     private String customerName;
-
     private String email;
-
     private String address;
-
-    private List<Long> productIds;
+    private List<OrderItemRequest> items;
 
     public CreateOrderRequest() {
     }
@@ -40,11 +37,36 @@ public class CreateOrderRequest {
         this.address = address;
     }
 
-    public List<Long> getProductIds() {
-        return productIds;
+    public List<OrderItemRequest> getItems() {
+        return items;
     }
 
-    public void setProductIds(List<Long> productIds) {
-        this.productIds = productIds;
+    public void setItems(List<OrderItemRequest> items) {
+        this.items = items;
+    }
+
+    public static class OrderItemRequest {
+
+        private Long productId;
+        private Integer quantity;
+
+        public OrderItemRequest() {
+        }
+
+        public Long getProductId() {
+            return productId;
+        }
+
+        public void setProductId(Long productId) {
+            this.productId = productId;
+        }
+
+        public Integer getQuantity() {
+            return quantity;
+        }
+
+        public void setQuantity(Integer quantity) {
+            this.quantity = quantity;
+        }
     }
 }

@@ -1,0 +1,51 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GadgetHub Razorpay Test</title>
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+</head>
+<body style="font-family: Arial; background: #09090b; color: white; padding: 40px;">
+  <h1>GadgetHub Payment Test</h1>
+  <p>Testing Razorpay Test Mode for Order #6</p>
+  <button id="payButton" style="padding: 12px 24px; cursor: pointer;">
+    Pay ₹45,990
+  </button>
+
+  <pre id="result" style="white-space: pre-wrap; margin-top: 25px;"></pre>
+
+  <script>
+    const options = {
+      key: "rzp_test_UB8d8fRmzHbqc6",
+      amount: 4599000,
+      currency: "INR",
+      name: "GadgetHub",
+      description: "Backend Payment Verification Test",
+      order_id: "order_UCJ72ooHsEdhL9",
+
+      handler: function (response) {
+        document.getElementById("result").textContent =
+          JSON.stringify(response, null, 2);
+      },
+
+      modal: {
+        ondismiss: function () {
+          document.getElementById("result").textContent =
+            "Checkout was closed without completing payment.";
+        }
+      },
+
+      theme: {
+        color: "#dc2626"
+      }
+    };
+
+    document.getElementById("payButton").onclick = function () {
+      const checkout = new Razorpay(options);
+      checkout.open();
+    };
+  </script>
+</body>
+</html>

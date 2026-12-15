@@ -4,17 +4,11 @@ import Navbar from './components/Navbar'
 import Footer from './components/Footer'
 import { CartProvider } from './context/CartContext'
 import Products from './pages/Products'
+import Cart from './pages/Cart'
+import Checkout from './pages/Checkout'
 
 function Home() {
   return <h1 className="p-10 text-3xl font-bold">GadgetHub Home</h1>
-}
-
-function Cart() {
-  return <h1 className="p-10 text-3xl font-bold">Shopping Cart</h1>
-}
-
-function Checkout() {
-  return <h1 className="p-10 text-3xl font-bold">Checkout Page</h1>
 }
 
 function OrderSuccess() {

@@ -2,8 +2,8 @@
 package com.gadgethub.service;
 
 import com.gadgethub.dto.CreateOrderRequest;
-import com.gadgethub.dto.OrderItemResponse;
 import com.gadgethub.dto.OrderResponse;
+import com.gadgethub.dto.OrderItemResponse;
 import com.gadgethub.entity.Order;
 import com.gadgethub.entity.OrderItem;
 import com.gadgethub.entity.Product;
@@ -14,8 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.util.ArrayList;
-import java.util.LinkedHashSet;
+import java.util.HashSet;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Set;
@@ -28,43 +27,56 @@ public class OrderService {
 
     public OrderService(
             OrderRepository orderRepository,
-            ProductRepository productRepository) {
-
+            ProductRepository productRepository
+    ) {
         this.orderRepository = orderRepository;
         this.productRepository = productRepository;
     }
 
-    // Create a new order
     @Transactional
     public OrderResponse createOrder(CreateOrderRequest request) {
 
         if (request == null) {
-            throw new IllegalArgumentException("Order request cannot be empty");
+            throw new IllegalArgumentException(
+                    "Order details are required"
+            );
         }
 
-        if (request.getCustomerName() == null ||
-                request.getCustomerName().isBlank()) {
-            throw new IllegalArgumentException("Customer name is required");
+        if (request.getCustomerName() == null
+                || request.getCustomerName().isBlank()) {
+            throw new IllegalArgumentException(
+                    "Customer name is required"
+            );
         }
 
-        if (request.getEmail() == null ||
-                request.getEmail().isBlank()) {
-            throw new IllegalArgumentException("Email is required");
+        if (request.getEmail() == null
+                || request.getEmail().isBlank()) {
+            throw new IllegalArgumentException(
+                    "Email is required"
+            );
         }
 
-        if (request.getAddress() == null ||
-                request.getAddress().isBlank()) {
-            throw new IllegalArgumentException("Delivery address is required");
+        if (request.getAddress() == null
+                || request.getAddress().isBlank()) {
+            throw new IllegalArgumentException(
+                    "Delivery address is required"
+            );
         }
 
-        if (request.getProductIds() == null ||
-                request.getProductIds().isEmpty()) {
-            throw new IllegalArgumentException("At least one product is required");
+        List<CreateOrderRequest.OrderItemRequest> requestedItems =
+                request.getItems();
+
+        if (requestedItems == null || requestedItems.isEmpty()) {
+            throw new IllegalArgumentException(
+                    "At least one product is required"
+            );
         }
 
-        // Remove duplicate product IDs while preserving their order
-        Set<Long> uniqueProductIds =
-                new LinkedHashSet<>(request.getProductIds());
+        if (requestedItems.size() > 100) {
+            throw new IllegalArgumentException(
+                    "Maximum 100 different products are allowed"
+            );
+        }
 
         Order order = new Order();
 
@@ -74,60 +86,86 @@ public class OrderService {
         order.setStatus("PENDING");
 
         BigDecimal totalAmount = BigDecimal.ZERO;
+        Set<Long> processedProductIds = new HashSet<>();
 
-        List<OrderItem> orderItems = new ArrayList<>();
+        for (CreateOrderRequest.OrderItemRequest requestedItem
+                : requestedItems) {
 
-        // Fetch products and calculate the total using database prices
-        for (Long productId : uniqueProductIds) {
+            if (requestedItem == null
+                    || requestedItem.getProductId() == null
+                    || requestedItem.getQuantity() == null) {
+                throw new IllegalArgumentException(
+                        "Product ID and quantity are required"
+                );
+            }
 
-            if (productId == null) {
-                throw new IllegalArgumentException("Product ID cannot be null");
+            Long productId = requestedItem.getProductId();
+            Integer quantity = requestedItem.getQuantity();
+
+            if (productId <= 0) {
+                throw new IllegalArgumentException(
+                        "Invalid product ID"
+                );
+            }
+
+            if (quantity < 1 || quantity > 100) {
+                throw new IllegalArgumentException(
+                        "Quantity must be between 1 and 100"
+                );
+            }
+
+            if (!processedProductIds.add(productId)) {
+                throw new IllegalArgumentException(
+                        "Duplicate products are not allowed"
+                );
             }
 
             Product product = productRepository.findById(productId)
                     .orElseThrow(() ->
                             new NoSuchElementException(
-                                    "Product not found with ID: " + productId
+                                    "Product not found: " + productId
                             )
                     );
+
+            BigDecimal price = product.getPrice();
+
+            BigDecimal itemSubtotal = price.multiply(
+                    BigDecimal.valueOf(quantity)
+            );
 
             OrderItem orderItem = new OrderItem();
 
             orderItem.setOrder(order);
             orderItem.setProduct(product);
             orderItem.setProductName(product.getName());
-            orderItem.setQuantity(1);
-            orderItem.setPriceAtPurchase(product.getPrice());
+            orderItem.setQuantity(quantity);
+            orderItem.setPriceAtPurchase(price);
 
-            orderItems.add(orderItem);
+            order.getOrderItems().add(orderItem);
 
-            totalAmount = totalAmount.add(product.getPrice());
+            totalAmount = totalAmount.add(itemSubtotal);
         }
 
         order.setTotalAmount(totalAmount);
-        order.setOrderItems(orderItems);
 
-        // Cascade saves the order items along with the order
         Order savedOrder = orderRepository.save(order);
 
         return convertToOrderResponse(savedOrder);
     }
 
-    // Retrieve an order using its ID
     @Transactional(readOnly = true)
-    public OrderResponse getOrderById(Long orderId) {
+    public OrderResponse getOrderById(Long id) {
 
-        Order order = orderRepository.findById(orderId)
+        Order order = orderRepository.findById(id)
                 .orElseThrow(() ->
                         new NoSuchElementException(
-                                "Order not found with ID: " + orderId
+                                "Order not found"
                         )
                 );
 
         return convertToOrderResponse(order);
     }
 
-    // Convert Order entity into OrderResponse DTO
     private OrderResponse convertToOrderResponse(Order order) {
 
         OrderResponse response = new OrderResponse();
@@ -141,7 +179,8 @@ public class OrderService {
         response.setCreatedAt(order.getCreatedAt());
 
         List<OrderItemResponse> itemResponses =
-                order.getOrderItems().stream()
+        order.getOrderItems()
+                        .stream()
                         .map(this::convertToOrderItemResponse)
                         .toList();
 
@@ -150,8 +189,9 @@ public class OrderService {
         return response;
     }
 
-    // Convert OrderItem entity into OrderItemResponse DTO
-    private OrderItemResponse convertToOrderItemResponse(OrderItem item) {
+    private OrderItemResponse convertToOrderItemResponse(
+            OrderItem item
+    ) {
 
         OrderItemResponse response = new OrderItemResponse();
 
